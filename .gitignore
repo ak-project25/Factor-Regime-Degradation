@@ -1,0 +1,10 @@
+# Jupyter
+.ipynb_checkpoints/
+
+# Generated outputs
+outputs/
+*.parquet
+*.csv
+
+# Python cache
+__pycache__/
