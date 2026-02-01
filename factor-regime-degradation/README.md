@@ -1,155 +1,117 @@
-# Factor Signal Degradation Across Market Regimes (Python)
+# Factor Regime Degradation — Systematic Equity Research
 
-A compact, research-style pipeline for building and backtesting **monthly cross-sectional long–short equity factor strategies** (Momentum 12–1, Low Volatility), with **look-ahead safe execution (t → t+1)**, **turnover-based transaction costs**, and **regime-based performance analysis**.
+This repository implements a **lookahead-safe, transaction-cost-aware framework**
+to study the behaviour and degradation of classical equity factors across
+different **market regimes**.
 
----
-
-## Project Goals
-- Construct factor signals cross-sectionally on a large-cap US equity universe
-- Form **dollar-neutral long–short decile** portfolios with monthly rebalance
-- Backtest with:
-  - Correct return compounding (daily → monthly)
-  - No look-ahead bias (weights formed at month *t* traded in month *t+1*)
-  - Transaction costs using **bps × turnover**
-- Diagnose **signal degradation** and **regime dependence** (e.g., high/low volatility, bull/bear trend)
-
-
-> **Note:** `outputs/tables/` contains intermediate artifacts to keep notebooks modular and reproducible.
+Rather than evaluating factors solely on average performance, the project
+focuses on understanding **when and why factor performance changes**, using
+regime-based attribution and rolling diagnostics.
 
 ---
 
-## Data & Universe
-- Universe: large-cap US equities (S&P 500–like)
-- Inputs:
-  - Daily close prices
-  - Daily returns (from prices or vendor)
-- Output frequency:
-  - Factors built monthly at month-end
-  - Portfolio rebalanced monthly
+## Project Overview
+
+The research pipeline is built around monthly rebalanced, market-neutral
+long–short equity factor strategies applied to a large-cap US equity universe.
+
+### Core research questions
+- How do classical equity factors perform under different market conditions?
+- Are factor returns stable, or do they degrade across regimes?
+- How do trading frictions and turnover affect realised performance?
+- Can regime dependence explain recent factor underperformance?
 
 ---
 
-## Factor Definitions
+## Universe and Data
+
+- **Universe:** Large-cap US equities (S&P 500–like)
+- **Frequency:** Daily prices, monthly rebalancing
+- **Price type:** Adjusted close (corporate-action adjusted)
+- **Universe construction:** Static current constituents  
+  *(results are subject to survivorship bias and treated as a controlled research environment)*
+
+Data quality controls include:
+- Removal of stocks with excessive missing data
+- Limited forward-filling of short price gaps
+- Explicit separation of signal formation and execution timing
+
+---
+
+## Implemented Factors
 
 ### Momentum (12–1)
-For month \( t \):
-- Skip the most recent month to reduce short-term reversal effects  
-- Compute trailing 12-month return ending at \( t-1 \)
+- Trailing 12-month return
+- One-month skip to mitigate short-term reversal effects
+- Cross-sectional percentile ranking at each month-end
 
-Implementation idea:
-- Use month-end prices, shift by 1 month, then 12-month percent change
-- Convert to cross-sectional percentile ranks each month
-
-### Low Volatility (60-day realized volatility)
-- Compute rolling daily volatility over 60 trading days
-- Sample volatility at month-end
-- Multiply by -1 so **higher rank = “better” (lower vol)**
+### Low Volatility
+- 60-day realised volatility computed from daily returns
+- Ranked cross-sectionally so lower volatility corresponds to higher signal strength
 
 ---
 
-## Portfolio Construction (Decile Long–Short)
-Each month:
-- Rank stocks cross-sectionally (percentile rank in [0,1])
-- Long top decile (≥ 90th percentile), short bottom decile (≤ 10th percentile)
-- Equal weight within long and within short:
-  - Sum(long weights) = +1
-  - Sum(short weights) = −1
-  - Net exposure ≈ 0 (dollar neutral)
+## Portfolio Construction
 
-Execution:
-- **Weights formed at month t are applied to month t+1 returns** via `shift(1)`
+- **Rebalance frequency:** Monthly
+- **Portfolio type:** Long–short, market neutral
+- **Selection:** Top decile long / bottom decile short
+- **Weighting:** Equal-weighted within each decile
+- **Exposure:**  
+  - Long leg sums to +1  
+  - Short leg sums to −1  
+  - Net exposure ≈ 0
 
----
-
-## Transaction Costs
-Transaction costs are modeled as:
-- **cost (bps) × turnover**
-
-Turnover per month:
-- \( \sum_i |w_{t,i} - w_{t-1,i}| \)
-
-Net PnL:
-- `pnl_net = pnl_gross - (cost_bps / 1e4) * turnover`
+All strategies are implemented with **t+1 execution** to avoid lookahead bias.
 
 ---
 
-## How to Run
+## Transaction Costs and Turnover
 
-### 1) Data Pull
-Run:
-- `notebooks/01_data_pull.ipynb`
+- Turnover measured as one-way absolute weight change at rebalancing
+- Transaction costs applied discretely at rebalance dates
+- Gross and net performance tracked separately
 
-Outputs:
-- `outputs/tables/prices_daily.parquet`
-- `outputs/tables/returns_daily.parquet`
-
-### 2) Factor Construction
-Run:
-- `notebooks/02_factor_construction.ipynb`
-
-Outputs:
-- `factor_momentum.parquet`
-- `factor_lowvol.parquet`
-- (optional sanity plots)
-
-### 3) Backtest (Long–Short)
-Run:
-- `notebooks/03_backtest_long_short.ipynb`
-
-Outputs:
-- Gross and net equity curves
-- `weights_*.parquet`
-- `pnl_monthly.parquet`
-- `turnover_monthly.parquet`
-- `perf_summary.csv`
-
-### 4) Regime Analysis
-Run:
-- `notebooks/04_regime_analysis.ipynb`
-
-Outputs:
-- Regime-labelled performance (e.g., high/low vol, bull/bear)
-- Rolling Sharpe / drawdown diagnostics
-- Evidence of regime-dependent signal degradation
+This ensures that reported results reflect **realistic trading frictions** rather
+than frictionless backtests.
 
 ---
 
-## Key Sanity Checks (What “Correct” Looks Like)
-- Monthly returns are **compounded** from daily, not summed:
-  - `(1 + returns_d).resample("ME").prod() - 1`
-- Weight sums per month should be ~0 net:
-  - `w.sum(axis=1)` near 0
-- Look-ahead prevention:
-  - portfolio return uses `w.shift(1) * returns_m`
-- Gross vs Net:
-  - net curve should be worse when turnover is high (especially momentum)
+## Market Regime Analysis
+
+Factor performance is analysed conditional on market regimes defined using
+simple, interpretable rules:
+
+### Regime dimensions
+- **Market trend:** Bull vs bear (trailing 12-month market return)
+- **Market volatility:** High vs low volatility (relative to long-run distribution)
+
+For each regime, the analysis evaluates:
+- Annualised return
+- Annualised volatility
+- Sharpe ratio
+- Turnover
+- Observation count
+
+Rolling Sharpe ratios and regime-filtered diagnostics are used to study
+**factor stability and degradation over time**.
+
+> Regime classifications are used for explanatory analysis rather than
+> real-time regime prediction.
 
 ---
 
-## Results Summary (High Level)
-Typical observations from this type of setup:
-- Momentum often shows stronger performance historically but can **decay in recent regimes**
-- Low-vol can have lower turnover and different drawdown characteristics
-- Costs materially impact high-turnover strategies (momentum)
+## Repository Structure
 
-(Your exact results depend on universe, survivorship handling, data source, etc.)
-
----
-
-## Next Extensions (Optional, Interview-Friendly)
-Pick **one** clean extension:
-- Combine factors (equal-weight momentum + low-vol) to test robustness
-- Add Information Coefficient (IC) time series and rolling IC
-- Regime table: Sharpe/return by (high vs low vol) × (bull vs bear)
-
----
-
-## Notes / Limitations
-- This is a research backtest (not a production execution system)
-- Results can vary with survivorship bias controls, corporate actions, delistings, and universe selection
-- Costs are simplified; real slippage/market impact requires more detailed modeling
-
----
-
-## Author
-Aditya Kumbhar
+```text
+notebooks/
+├── 01_data_pull.ipynb
+│   └─ Universe definition, price cleaning, return construction
+├── 02_factor_construction.ipynb
+│   └─ Momentum & low-vol factor signals and portfolio weights
+├── 03_backtest_long_short.ipynb
+│   └─ Lookahead-safe backtesting with turnover and transaction costs
+├── 04_regime_analysis.ipynb
+│   └─ Regime-based performance attribution and diagnostics
+outputs/
+└── parquet and table outputs used across notebooks
