@@ -1,0 +1,19 @@
+# Data files (too large for git)
+data/raw/
+data/processed/
+db/
+outputs/dashboard.html
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# Jupyter
+.jupyter/
+
+# Environment
+.env
+venv/
+.venv/
