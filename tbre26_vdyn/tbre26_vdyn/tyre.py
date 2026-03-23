@@ -286,6 +286,19 @@ class Tyre:
         """Return (Fx, Fy) combined forces [N]."""
         return self.Fx(kappa, alpha, Fz), self.Fy(kappa, alpha, Fz)
 
+    # ── Convenience constructors ──────────────────────────────────────────────
+
+    @classmethod
+    def from_default(cls) -> "Tyre":
+        """Return a Tyre instance with default TBRe26 (Updated16) coefficients."""
+        from .params import default_tyre_params
+        return cls(default_tyre_params())
+
+    @classmethod
+    def from_tir(cls, lat_path: Union[str, Path], long_path: Union[str, Path]) -> "Tyre":
+        """Return a Tyre instance loaded from two .tir files."""
+        return cls(tyre_params_from_tir(lat_path, long_path))
+
     # ── Convenience: cornering stiffness ─────────────────────────────────────
 
     def cornering_stiffness(self, Fz: float) -> float:
