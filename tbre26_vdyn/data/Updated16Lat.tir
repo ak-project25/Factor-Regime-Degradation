@@ -1,0 +1,49 @@
+! TBRe26 Updated16 Lateral Tyre File
+! MF5.2 Pacejka tyre model coefficients — lateral set
+! Units: SI (N, m, rad)
+! Generated for tbre26_vdyn package
+!
+[MDI_HEADER]
+FILE_TYPE        = 'tir'
+FILE_VERSION     = 3.0
+FILE_FORMAT      = 'ASCII'
+!
+[TYRE_CONDITIONS]
+INFLPRES         = 80000   $ Inflation pressure [Pa]
+INCLANGL         = 0       $ Inclination angle [deg]
+!
+[DIMENSION]
+UNLOADED_RADIUS  = 0.203   $ Free tyre radius [m]
+WIDTH            = 0.200   $ Section width [m]
+!
+[LATERAL]
+FNOMIN           = 1500    $ Nominal load [N]
+PCY1             = 1.5394  $ Shape factor Cfy for lateral force
+PDY1             = 2.1439  $ Lateral friction Muy
+PEY1             = -0.8057 $ Lateral curvature Efy at Fznom
+PKY1             = -25.0674$ Maximum value of stiffness Kfy/Fznom
+PHY1             = 0.0     $ Horizontal shift Shy at Fznom
+PVY1             = 0.0     $ Vertical shift in Svy/Fz at Fznom
+!
+[LONGITUDINAL]
+PCX1             = 1.9     $ Shape factor Cfx for longitudinal force
+PDX1             = 2.0     $ Longitudinal friction Mux at Fznom
+PEX1             = -1.0    $ Longitudinal curvature Efx at Fznom
+PKX1             = 20.0    $ Longitudinal slip stiffness Kfx/Fz at Fznom
+!
+[COMBINED]
+RBX1             = 13.0    $ Slope factor for combined slip Fx reduction
+RBX2             = 9.0     $ Variation of slope Bxa with kappa
+RCX1             = 1.0     $ Shape factor for combined slip Fx reduction
+REX1             = 0.0     $ Curvature factor of combined Fx
+RHX1             = 0.0     $ Shift factor for combined slip Fx
+RBY1             = 10.0    $ Slope factor for combined Fy reduction
+RBY2             = 1.5     $ Variation of slope Byk with alpha
+RCY1             = 1.0     $ Shape factor for combined Fy reduction
+REY1             = 0.0     $ Curvature factor of combined Fy
+RHY1             = 0.0     $ Shift factor for combined Fy
+RVY1             = 0.0     $ Kappa induced side force Svyk/Muy*Fz at Fznom
+RVY3             = 0.0     $ Variation of Svyk/Muy*Fz with camber
+RVY4             = 20.0    $ Variation of Svyk/Muy*Fz with alpha
+RVY5             = 2.0     $ Variation of Svyk/Muy*Fz with kappa
+RVY6             = 10.0    $ Variation of Svyk/Muy*Fz with atan(kappa)
